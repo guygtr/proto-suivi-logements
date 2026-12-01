@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c0a09">
+  <meta name="color-scheme" content="dark">
+  <title>Suivi logements</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏠</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#liste">Aller à la liste</a>
+
+  <header class="entete glass">
+    <div class="entete__ligne">
+      <div>
+        <h1>Suivi <span class="neon">logements</span></h1>
+        <p class="sous-titre">Recherche à Montréal — suivi partagé</p>
+      </div>
+      <button type="button" class="btn-neon" id="btn-reglages">Réglages</button>
+    </div>
+  </header>
+  <div class="sous-entete">
+    <div id="bandeau-sync" class="bandeau bandeau--local" role="status">Chargement…</div>
+    <div class="barre-outils">
+      <div id="filtres" class="filtres" role="group" aria-label="Filtrer par statut ou favoris"></div>
+      <div class="tri-ligne">
+        <label for="tri">Trier</label>
+        <select id="tri">
+          <option value="recherche">Ordre de la recherche</option>
+          <option value="loyer-asc">Loyer croissant</option>
+          <option value="loyer-desc">Loyer décroissant</option>
+        </select>
+        <p id="compte-liste" class="compte" aria-live="polite"></p>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <section id="recherche-en-force" class="bloc bloc--force" aria-label="Recherche en force"></section>
+    <section id="autres-recherches" class="bloc" aria-label="Autres recherches" hidden></section>
+    <section id="listes" class="bloc" aria-label="Listes" hidden></section>
+    <section id="liste" class="liste" aria-live="polite"></section>
+  </main>
+
+  <footer class="pied" id="pied">
+    <p id="meta-donnees"></p>
+    <p class="credit">© GTR Technologies Inc. · Tous droits réservés.<br>Site réalisé par la GTR-Teams</p>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="dialog-reglages" aria-labelledby="titre-reglages">
+    <form id="form-reglages" method="dialog">
+      <h2 id="titre-reglages">Réglages</h2>
+      <p id="etat-config" class="etat-config"></p>
+      <p class="aide">
+        Le jeton reste uniquement dans le navigateur de cet appareil (localStorage). Il n’est jamais écrit dans le code ni dans le dépôt.
+        Il doit être un jeton GitHub fine-grained, limité à ce seul dépôt, avec l’autorisation Contents (lecture et écriture), et une date d’expiration.
+      </p>
+      <label for="champ-prenom">Ton prénom <span class="muted">(utilisé dans le champ « par »)</span></label>
+      <input id="champ-prenom" type="text" name="prenom" autocomplete="nickname" maxlength="80">
+      <label for="champ-jeton">Jeton GitHub</label>
+      <input id="champ-jeton" type="password" name="jeton" autocomplete="off" spellcheck="false">
+      <div class="dialog-actions">
+        <button type="submit" class="btn-neon" id="btn-sauver-reglages">Enregistrer</button>
+        <button type="button" class="btn-secondaire" id="btn-oublier">Oublier le jeton</button>
+        <button type="button" class="btn-secondaire" id="btn-fermer-reglages">Fermer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

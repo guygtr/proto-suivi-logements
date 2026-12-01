@@ -1,0 +1,10 @@
+# Données réelles : uniquement dans le dépôt privé proto-suivi-logements-donnees
+data/recherches.json
+data/statuts.json
+
+# Captures locales (peuvent montrer de vraies fiches)
+captures/
+captures-publie/
+
+.DS_Store
+tests/test-sync-reel.mjs

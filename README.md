@@ -1,0 +1,64 @@
+# Suivi logements
+
+Site partagé pour suivre une recherche de logements à Montréal (Guy, sa conjointe et sa fille).
+
+Ce dépôt est **public** et ne contient **que le code du site**. Il n’y a ici **aucune annonce réelle**, aucun statut, aucun jeton.
+
+Les vraies listes et les statuts communs vivent dans le dépôt **privé** `proto-suivi-logements-donnees`. Le site les lit et les écrit via l’API GitHub, avec un jeton que chaque personne colle dans Réglages (enregistré seulement dans le navigateur de son appareil).
+
+**Les annonces ne doivent pas devenir publiques sans le OK de Guy.** Ne mets pas `recherches.json` ni `statuts.json` dans ce dépôt.
+
+Site : [https://guygtr.github.io/proto-suivi-logements/](https://guygtr.github.io/proto-suivi-logements/)
+
+Sans jeton, le site montre seulement des **exemples fictifs** clairement étiquetés, et un bandeau « non synchronisé ».
+
+## Lancer en local
+
+Dans ce dossier :
+
+```bash
+python3 -m http.server 8080
+```
+
+Ouvrir [http://127.0.0.1:8080/](http://127.0.0.1:8080/). Un simple double-clic sur `index.html` ne suffit pas.
+
+## Créer un jeton (pour Guy)
+
+Le jeton donne accès seulement au dépôt privé des données, et il doit avoir une date d’expiration.
+
+1. Va sur GitHub, connecté avec le compte **guygtr**.
+2. Clique sur ta photo, puis **Settings**.
+3. Tout en bas du menu de gauche, **Developer settings**.
+4. **Personal access tokens**, puis **Fine-grained tokens**.
+5. **Generate new token**.
+6. Donne un nom clair, par exemple « Suivi logements — Guy ».
+7. Choisis une **date d’expiration**.
+8. Sous **Repository access**, choisis **Only select repositories**, puis le dépôt `proto-suivi-logements-donnees` seulement.
+9. Sous **Permissions**, ouvre **Repository permissions**, et mets **Contents** à **Read and write**. La permission **Metadata** en lecture est ajoutée automatiquement.
+10. Génère le jeton, copie-le, puis ouvre le site, clique **Réglages**, entre ton prénom, colle le jeton et enregistre. Tu peux ensuite utiliser **Oublier le jeton** sur cet appareil.
+
+**Ne colle jamais le jeton dans un chat, un courriel ou un fil avec un bot.** Seulement dans Réglages du site, sur ton propre appareil.
+
+## Donner l’accès à sa conjointe et à sa fille
+
+Le plus simple, en principe : les inviter comme collaboratrices du dépôt **privé** (sur GitHub : le dépôt `proto-suivi-logements-donnees`, **Settings**, **Collaborators**, **Add people**). Chacune a besoin d’un compte GitHub, puis chacune créerait son propre jeton fine-grained limité à ce dépôt.
+
+**Ça ne fonctionne souvent pas** pour un dépôt personnel (compte `guygtr`, pas une organisation). Un jeton fine-grained ne peut viser que des ressources dont le propriétaire est la personne qui crée le jeton, ou une organisation dont elle est membre. GitHub indique encore comme limitation (documentation [Managing your personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens), feuille de route encore ouverte : [github/roadmap#601](https://github.com/github/roadmap/issues/601), état ouvert et en pause au 21 août 2026) qu’un jeton fine-grained **ne permet pas** de contribuer à un dépôt où l’on n’est que collaboratrice externe. La conjointe ou la fille ne pourra donc généralement **pas** choisir `guygtr` comme propriétaire de la ressource, ni cibler `proto-suivi-logements-donnees`.
+
+**Alternative honnête :** Guy crée lui-même, sur son compte, **un jeton par personne** (toujours fine-grained, limité à ce seul dépôt privé, Contents en lecture et écriture, avec une date d’expiration). Il le remet de vive voix ou par un canal sécurisé, **jamais dans un chat**. Chaque personne le colle uniquement dans Réglages du site, sur son propre appareil. Guy peut révoquer un jeton à tout moment dans Developer settings. Comme ces jetons agissent au nom de son compte, une expiration courte est préférable.
+
+Les inviter comme collaboratrices reste utile si elles doivent voir le dépôt sur GitHub, mais ce n’est pas suffisant pour qu’elles créent leur propre jeton fine-grained.
+
+## Fonctionnement
+
+- Recherche **en force** en haut (critères, date, liste), puis les autres recherches s’il y en a.
+- Listes futures (`listes`) : le bloc reste masqué si l’objet est vide.
+- Chaque logement : lien vers l’annonce, lien Google Maps, quartier, loyer, type, superficie, métro, inclusions. Les notes « à vérifier » ont un badge bien visible.
+- Favori (étoile) et statut commun : nouveau, à visiter, visité, rejeté, choisi. Filtres et tri par loyer.
+- Statuts liés à l’`id` du logement, dans `data/statuts.json` du dépôt privé. En cas d’écriture en même temps (conflit HTTP 409 ou 422), le site relit, fusionne par `id` (la mise à jour la plus récente l’emporte) et réécrit.
+
+## Tests sans le vrai GitHub
+
+```bash
+node tests/test-sync.mjs
+```
