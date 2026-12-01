@@ -9,3 +9,7 @@ export const STATUTS_PATH = "data/statuts.json";
 export const RECHERCHES_PATH = "data/recherches.json";
 /** Jeu d’exemple FICTIF, pour les essais locaux ou le site sans jeton. */
 export const RECHERCHES_LOCAL = "data/exemples.json";
+export const ACHATS_PATH = "data/achats.json";
+export const ACHATS_STATUTS_PATH = "data/achats-statuts.json";
+/** Jeu d’exemple FICTIF pour les achats, sans jeton. */
+export const ACHATS_LOCAL = "data/exemples-achats.json";

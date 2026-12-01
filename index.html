@@ -23,10 +23,17 @@
       </div>
       <button type="button" class="btn-neon" id="btn-reglages">Réglages</button>
     </div>
+    <nav class="onglets" role="tablist" aria-label="Sections du site">
+      <button type="button" class="onglet" id="onglet-logements" role="tab" aria-selected="true" aria-controls="vue-logements">Logements</button>
+      <button type="button" class="onglet" id="onglet-achats" role="tab" aria-selected="false" aria-controls="vue-achats">Achats</button>
+    </nav>
   </header>
   <div class="sous-entete">
     <div id="bandeau-sync" class="bandeau bandeau--local" role="status">Chargement…</div>
-    <div class="barre-outils">
+  </div>
+
+  <div id="vue-logements" class="vue">
+    <div class="barre-outils barre-outils--page">
       <div id="filtres" class="filtres" role="group" aria-label="Filtrer par statut ou favoris"></div>
       <div class="tri-ligne">
         <label for="tri">Trier</label>
@@ -38,14 +45,24 @@
         <p id="compte-liste" class="compte" aria-live="polite"></p>
       </div>
     </div>
+    <main>
+      <section id="recherche-en-force" class="bloc bloc--force" aria-label="Recherche en force"></section>
+      <section id="autres-recherches" class="bloc" aria-label="Autres recherches" hidden></section>
+      <section id="listes" class="bloc" aria-label="Listes" hidden></section>
+      <section id="liste" class="liste" aria-live="polite"></section>
+    </main>
   </div>
 
-  <main>
-    <section id="recherche-en-force" class="bloc bloc--force" aria-label="Recherche en force"></section>
-    <section id="autres-recherches" class="bloc" aria-label="Autres recherches" hidden></section>
-    <section id="listes" class="bloc" aria-label="Listes" hidden></section>
-    <section id="liste" class="liste" aria-live="polite"></section>
-  </main>
+  <div id="vue-achats" class="vue" hidden>
+    <div class="barre-outils barre-outils--page">
+      <div id="filtres-achats-pieces" class="filtres" role="group" aria-label="Filtrer par pièce"></div>
+      <div id="filtres-achats-statuts" class="filtres filtres--second" role="group" aria-label="Filtrer par statut"></div>
+      <p id="total-achats" class="total-achats" aria-live="polite"></p>
+    </div>
+    <main>
+      <section id="liste-achats" class="liste" aria-live="polite"></section>
+    </main>
+  </div>
 
   <footer class="pied" id="pied">
     <p id="meta-donnees"></p>

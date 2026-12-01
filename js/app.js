@@ -1,5 +1,13 @@
 import * as cfg from "./config.js";
 import { STATUTS_SUGGERES, configGithubPrete, creerClientGithub, fusionnerStatuts } from "./sync.js";
+import {
+  chargerAchats,
+  chargerStatutsAchatsLocaux,
+  etatAchats,
+  lierAchats,
+  rendreAchats,
+  synchroniserAchatsDepuisGithub,
+} from "./achats.js";
 
 const TZ = "America/Toronto";
 const CLE_JETON = "suivi-logements-jeton";
@@ -147,16 +155,17 @@ function toast(msg) {
 function majBandeau() {
   const el = $("bandeau-sync");
   if (!el) return;
-  if (etat.sourceDonnees === "github" && modeSyncPossible()) {
+  const depuisDepot = etat.sourceDonnees === "github" && etatAchats.source === "github" && modeSyncPossible();
+  if (depuisDepot) {
     el.className = "bandeau bandeau--ok";
-    el.textContent = "Annonces et statuts chargés depuis le dépôt privé. Les statuts sont communs.";
+    el.textContent = "Annonces, achats et statuts chargés depuis le dépôt privé. Les statuts sont communs.";
     return;
   }
   el.className = "bandeau bandeau--local";
   if (!jetonPresent()) {
-    el.textContent = "Mode local — non synchronisé. Les logements affichés sont des EXEMPLES FICTIFS. Pour voir les vraies annonces et partager les statuts, ajoute un jeton dans Réglages.";
+    el.textContent = "Mode local — non synchronisé. Les logements et les achats affichés sont des EXEMPLES FICTIFS. Pour voir les vraies listes et partager les statuts, ajoute un jeton dans Réglages.";
   } else {
-    el.textContent = "Jeton présent, mais les vraies annonces n’ont pas pu être chargées. EXEMPLES FICTIFS affichés. Les changements de statut restent sur cet appareil.";
+    el.textContent = "Jeton présent, mais une partie des données n’a pas pu être chargée. Des EXEMPLES FICTIFS peuvent être affichés. Les changements de statut restent sur cet appareil.";
   }
 }
 
@@ -656,6 +665,16 @@ function fermerReglages() {
 }
 
 function lierEvenements() {
+  function montrerVue(nom) {
+    const logements = nom === "logements";
+    $("vue-logements").hidden = !logements;
+    $("vue-achats").hidden = logements;
+    $("onglet-logements").setAttribute("aria-selected", logements ? "true" : "false");
+    $("onglet-achats").setAttribute("aria-selected", logements ? "false" : "true");
+  }
+  $("onglet-logements").addEventListener("click", () => montrerVue("logements"));
+  $("onglet-achats").addEventListener("click", () => montrerVue("achats"));
+  lierAchats({ toast });
   $("btn-reglages").addEventListener("click", ouvrirReglages);
   $("btn-fermer-reglages").addEventListener("click", fermerReglages);
   $("form-reglages").addEventListener("submit", async (ev) => {
@@ -672,7 +691,10 @@ function lierEvenements() {
     if (modeSyncPossible()) {
       try {
         await synchroniserDepuisGithub();
+        await synchroniserAchatsDepuisGithub();
         rendreListe();
+        rendreAchats();
+        majBandeau();
         toast("Statuts synchronisés.");
       } catch (err) {
         console.warn(err);
@@ -717,11 +739,12 @@ function lierEvenements() {
 async function demarrer() {
   lierEvenements();
   chargerStatutsLocaux();
+  chargerStatutsAchatsLocaux();
   majBandeau();
   try {
     if (modeSyncPossible()) {
       try {
-        await synchroniserDepuisGithub();
+        await Promise.all([synchroniserDepuisGithub(), synchroniserAchatsDepuisGithub()]);
       } catch (err) {
         console.warn(err);
         toast("Synchro des statuts impossible, mode local.");
@@ -730,7 +753,13 @@ async function demarrer() {
     const { data, source } = await chargerRecherches();
     etat.donnees = data;
     etat.sourceDonnees = source;
+    try {
+      await chargerAchats();
+    } catch (err) {
+      console.warn(err);
+    }
     rendreTout();
+    rendreAchats();
   } catch (err) {
     console.error(err);
     $("liste").innerHTML = `<p class="erreur">Impossible de charger les logements. Vérifie que le site est servi en local (python3 -m http.server).</p>`;

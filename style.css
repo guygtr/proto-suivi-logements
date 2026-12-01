@@ -318,3 +318,24 @@ dialog input { width: 100%; }
   .carte__actions { flex-direction: row; align-items: center; }
   .select-statut { width: auto; min-width: 10rem; }
 }
+
+/* Onglets + Achats */
+.onglets {
+  display: flex; gap: 6px; max-width: var(--largeur); margin: var(--s-3) auto 0;
+  padding: 4px; border-radius: var(--r-md);
+  background: rgba(0, 0, 0, .35); border: 1px solid var(--c-border);
+}
+.onglet {
+  flex: 1 1 auto; min-height: 44px; padding: 0 var(--s-3);
+  font: 700 var(--t-sm)/1 var(--f-sans); color: var(--c-text-muted);
+  background: transparent; border: 0; border-radius: var(--r-sm); cursor: pointer;
+}
+@media (hover: hover) { .onglet:hover { color: var(--c-text); background: var(--c-surface); } }
+.onglet[aria-selected="true"] {
+  background: var(--color-gold); color: var(--c-gold-ink); box-shadow: var(--shadow-gold);
+}
+.barre-outils--page { max-width: var(--largeur); margin: var(--s-3) auto 0; padding: 0 var(--s-4); }
+.filtres--second { margin-top: var(--s-2); }
+.total-achats { margin: var(--s-3) 0 0; font-weight: 700; }
+.notes-achat { margin: var(--s-2) 0 0; color: var(--c-text-muted); font-size: var(--t-sm); }
+.prix-achat { margin: var(--s-2) 0 0; }

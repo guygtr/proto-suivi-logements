@@ -1,0 +1,79 @@
+{
+  "version": "1.0",
+  "fuseau": "America/Toronto",
+  "genere_le": "2026-12-01T18:00:00-05:00",
+  "devise": "CAD",
+  "statuts_suggeres": [
+    "a_acheter",
+    "possede_deja",
+    "achete",
+    "recu_en_cadeau",
+    "pas_necessaire"
+  ],
+  "pieces": ["cuisine", "chambre", "salon"],
+  "articles": [
+    {
+      "id": "exemple-achat-tasse",
+      "piece": "cuisine",
+      "nom": "[EXEMPLE FICTIF] Tasse démo",
+      "quantite": 2,
+      "priorite": "utile",
+      "statut": "a_acheter",
+      "prix_moyen_cad": 12.34,
+      "prix_statut": "verifie",
+      "sources": [
+        {
+          "magasin": "Exemple",
+          "url": "https://exemple.test/achats/tasse-demo",
+          "prix_cad": 12.34,
+          "date_verification": "2026-12-01"
+        }
+      ],
+      "notes": "Article inventé pour la démo du site, ce n’est pas une vraie offre."
+    },
+    {
+      "id": "exemple-achat-lampe",
+      "piece": "chambre",
+      "nom": "[EXEMPLE FICTIF] Lampe démo",
+      "quantite": 1,
+      "priorite": "essentiel",
+      "statut": "a_acheter",
+      "prix_moyen_cad": null,
+      "prix_statut": "a_verifier",
+      "sources": [],
+      "notes": "Exemple fictif : prix à vérifier (aucune vraie source)."
+    },
+    {
+      "id": "exemple-achat-coussin",
+      "piece": "salon",
+      "nom": "[EXEMPLE FICTIF] Coussin démo",
+      "quantite": 1,
+      "priorite": "optionnel",
+      "statut": "a_acheter",
+      "prix_moyen_cad": 9.99,
+      "prix_statut": "verifie",
+      "sources": [
+        {
+          "magasin": "Exemple",
+          "url": "https://exemple.test/achats/coussin-demo",
+          "prix_cad": 9.99,
+          "date_verification": "2026-12-01"
+        }
+      ],
+      "notes": "Article inventé pour la démo."
+    }
+  ],
+  "totaux_note": "EXEMPLE FICTIF. Totaux calculés par le site à partir de prix_moyen_cad × quantite.",
+  "totaux_calcules": {
+    "par_piece": {
+      "cuisine": { "nb_articles": 1, "nb_avec_prix": 1, "nb_sans_prix": 0, "sous_total_cad": 24.68 },
+      "chambre": { "nb_articles": 1, "nb_avec_prix": 0, "nb_sans_prix": 1, "sous_total_cad": 0.0 },
+      "salon": { "nb_articles": 1, "nb_avec_prix": 1, "nb_sans_prix": 0, "sous_total_cad": 9.99 }
+    },
+    "essentiels": { "nb_articles": 1, "nb_avec_prix": 0, "nb_sans_prix": 1, "sous_total_cad": 0.0 },
+    "utile": { "nb_articles": 1, "nb_avec_prix": 1, "nb_sans_prix": 0, "sous_total_cad": 24.68 },
+    "optionnel": { "nb_articles": 1, "nb_avec_prix": 1, "nb_sans_prix": 0, "sous_total_cad": 9.99 },
+    "tous": { "nb_articles": 3, "nb_avec_prix": 2, "nb_sans_prix": 1, "sous_total_cad": 34.67 },
+    "methode": "sous_total_cad = somme de (prix_moyen_cad × quantite) pour les articles dont prix_moyen_cad n’est pas null."
+  }
+}

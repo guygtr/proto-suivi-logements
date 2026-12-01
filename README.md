@@ -57,6 +57,13 @@ Les inviter comme collaboratrices reste utile si elles doivent voir le dépôt s
 - Favori (étoile) et statut commun : nouveau, à visiter, visité, rejeté, choisi. Filtres et tri par loyer.
 - Statuts liés à l’`id` du logement, dans `data/statuts.json` du dépôt privé. En cas d’écriture en même temps (conflit HTTP 409 ou 422), le site relit, fusionne par `id` (la mise à jour la plus récente l’emporte) et réécrit.
 
+
+## Achats
+
+Un onglet **Achats** affiche la liste d’articles pour emménager. Sans jeton, ce sont des **exemples fictifs**. Avec un jeton, le site lit `data/achats.json` dans le dépôt privé et enregistre les statuts communs (à acheter, possède déjà, acheté, reçu en cadeau, pas nécessaire) dans `data/achats-statuts.json`, avec la même fusion en cas d’écriture simultanée.
+
+Les filtres (pièce et statut) affichent un total : `prix_moyen_cad × quantite` pour les articles qui ont un prix, plus le nombre d’articles sans prix (« prix à vérifier »). Ce dépôt public ne contient aucune vraie liste d’achats.
+
 ## Tests sans le vrai GitHub
 
 ```bash
