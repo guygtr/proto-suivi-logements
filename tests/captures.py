@@ -50,8 +50,9 @@ def notes_console(page):
 
 
 def attendre(page):
+    page.wait_for_selector("#select-recherche", timeout=15000)
     page.wait_for_selector("#liste .carte", timeout=15000)
-    page.wait_for_selector("#recherche-en-force .badge-force", timeout=15000)
+    page.wait_for_selector("#recherche-en-force h2", timeout=15000)
 
 
 def main():
@@ -118,6 +119,51 @@ def main():
             n = page.locator("#liste .carte").count()
             if n < 1:
                 erreurs.append("Le filtre « À visiter » n’affiche aucune carte.")
+
+            sel = page.locator("#select-recherche")
+            options = sel.locator("option")
+            if options.count() < 3:
+                erreurs.append("Le sélecteur n’offre pas Favoris plus au moins deux recherches.")
+            if options.nth(0).get_attribute("value") != "favoris":
+                erreurs.append("Favoris n’est pas la première option du sélecteur.")
+            if sel.input_value() != "recherche-exemple-fictif":
+                erreurs.append(f"La recherche par défaut devrait être celle en force, pas {sel.input_value()!r}.")
+            if "Favoris (1)" not in options.nth(0).inner_text():
+                erreurs.append("Le compteur de l’option Favoris n’a pas suivi l’ajout de l’étoile.")
+
+            sel.select_option("recherche-exemple-anterieure")
+            page.wait_for_timeout(300)
+            titres_prec = [el.inner_text() for el in page.locator("#liste .carte h3").all()]
+            if len(titres_prec) != 2 or not any("4½" in x or "4 1/2" in x or "quatre" in x.lower() for x in titres_prec):
+                erreurs.append(f"La recherche précédente devrait afficher 2 logements dont le 4½, pas {titres_prec!r}.")
+            if page.locator("#recherche-en-force .badge-force").count() != 0:
+                erreurs.append("Le badge « en force » ne devrait pas s’afficher sur l’autre recherche.")
+
+            sel.select_option("favoris")
+            page.wait_for_timeout(400)
+            if "Favoris" not in page.locator("#recherche-en-force h2").inner_text():
+                erreurs.append("Le bloc Favoris n’affiche pas le titre attendu.")
+            cartes_fav = page.locator("#liste .carte")
+            if cartes_fav.count() != 1:
+                erreurs.append(f"Favoris devrait contenir exactement l’annonce étoilée, pas {cartes_fav.count()}.")
+            else:
+                prov = cartes_fav.first.locator(".provenance")
+                if prov.count() < 1 or "Vu dans" not in prov.inner_text():
+                    erreurs.append("La provenance de l’annonce est absente dans Favoris.")
+                elif "Démo locale" not in prov.inner_text() or "précédente" not in prov.inner_text():
+                    erreurs.append(f"La provenance devrait citer les deux recherches, pas {prov.inner_text()!r}.")
+            cartes_fav.first.locator(".btn-favori").click()
+            page.wait_for_timeout(400)
+            if page.locator("#liste .carte").count() != 0:
+                erreurs.append("Retirer l’étoile n’a pas enlevé l’annonce de Favoris.")
+            vide = page.locator("#liste .vide").inner_text() if page.locator("#liste .vide").count() else ""
+            if "Aucun favori" not in vide:
+                erreurs.append(f"Le message vide des favoris est absent ({vide!r}).")
+            if "Favoris (0)" not in page.locator("#select-recherche option").nth(0).inner_text():
+                erreurs.append("Le compteur Favoris n’est pas revenu à 0 après le retrait de l’étoile.")
+
+            sel.select_option("recherche-exemple-fictif")
+            page.wait_for_timeout(300)
 
             page.locator("#btn-reglages").click()
             page.wait_for_selector("#dialog-reglages[open]")

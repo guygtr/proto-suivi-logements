@@ -35,7 +35,11 @@
 
   <div id="vue-logements" class="vue">
     <div class="barre-outils barre-outils--page">
-      <div id="filtres" class="filtres" role="group" aria-label="Filtrer par statut ou favoris"></div>
+      <div class="tri-ligne tri-ligne--recherche">
+        <label for="select-recherche">Recherche</label>
+        <select id="select-recherche" aria-describedby="compte-liste"></select>
+      </div>
+      <div id="filtres" class="filtres" role="group" aria-label="Filtrer par statut"></div>
       <div class="tri-ligne">
         <label for="tri">Trier</label>
         <select id="tri">
@@ -47,8 +51,7 @@
       </div>
     </div>
     <main>
-      <section id="recherche-en-force" class="bloc bloc--force" aria-label="Recherche en force"></section>
-      <section id="autres-recherches" class="bloc" aria-label="Autres recherches" hidden></section>
+      <section id="recherche-en-force" class="bloc bloc--force" aria-label="Recherche choisie"></section>
       <section id="listes" class="bloc" aria-label="Listes" hidden></section>
       <section id="liste" class="liste" aria-live="polite"></section>
     </main>

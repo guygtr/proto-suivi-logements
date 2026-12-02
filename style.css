@@ -419,3 +419,26 @@ dialog input { width: 100%; }
 .carte--liste .liste-liens,
 .carte--liste .muted { margin-top: var(--s-3); }
 .carte__ligne .carte__actions { margin-top: 0; }
+
+.tri-ligne--recherche { margin-top: 0; margin-bottom: var(--s-3); align-items: center; }
+.tri-ligne--recherche select {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.badge-favoris {
+  display: inline-block; margin: 0 0 var(--s-2);
+  padding: 4px 10px; border-radius: var(--r-pill);
+  background: rgba(230, 195, 106, .14); color: var(--color-gold);
+  border: 1px solid rgba(230, 195, 106, .3);
+  font: 800 var(--t-xs)/1.2 var(--f-sans); letter-spacing: .08em; text-transform: uppercase;
+}
+.bloc--favoris {
+  padding: var(--s-5);
+  border-radius: var(--r-lg);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  box-shadow: var(--glass-shadow);
+}
+.provenance { margin: var(--s-1) 0 0; font-size: var(--t-xs); color: var(--c-text-muted); }

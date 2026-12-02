@@ -70,6 +70,30 @@
         }
       ],
       "sources_consultees_sans_resultat_ou_bloquees": []
+    },
+    {
+      "id": "recherche-exemple-anterieure",
+      "titre": "[EXEMPLE FICTIF] Recherche précédente — aussi inventée",
+      "date": "2026-11-20",
+      "verifiee_le": "2026-11-20T16:00:00-05:00",
+      "criteres": {
+        "loyer_max_cad": 3333,
+        "types": [
+          "4½"
+        ],
+        "quartiers_inclus": [
+          "Quartier-Exemple"
+        ],
+        "notes": [
+          "Deuxième recherche fictive, pour essayer le sélecteur. Aucune offre réelle."
+        ]
+      },
+      "logement_ids": [
+        "exemple-quatre-et-demi-01",
+        "exemple-studio-01"
+      ],
+      "recommandations": [],
+      "sources_consultees_sans_resultat_ou_bloquees": []
     }
   ],
   "logements": [
@@ -155,6 +179,49 @@
       "unites": null,
       "notes": [
         "Annonce inventée pour les essais. À vérifier : rien de tout ceci n’existe."
+      ],
+      "adresse_approximative": false,
+      "google_maps_url": "https://www.google.com/maps/search/?api=1&query=Exempleville"
+    },
+    {
+      "id": "exemple-quatre-et-demi-01",
+      "url": "https://exemple.test/annonces/quatre-et-demi-01",
+      "source": "Exemple",
+      "http_status": 200,
+      "date_verification": "2026-11-20T16:00:00-05:00",
+      "quartier": "Quartier-Exemple",
+      "secteur": null,
+      "adresse": "30, impasse Inventée, Exempleville, QC, H0H 0H0",
+      "code_postal": "H0H 0H0",
+      "titre": "[EXEMPLE FICTIF] 4½ démo",
+      "type": "4½",
+      "superficie_pi2": 666,
+      "loyer_cad": 3333,
+      "loyer_max_cad": null,
+      "loyer_note": "Montant fictif pour la démo.",
+      "inclusions": {
+        "chauffage": true,
+        "electricite": true,
+        "eau": true,
+        "internet": true,
+        "electromenagers": false
+      },
+      "cout_total_estime_cad": 3333,
+      "laveuse_secheuse": "dans_le_logement",
+      "metro": {
+        "station": "Station-Exemple",
+        "minutes_pied": 6,
+        "distance_m": 500,
+        "methode": "valeur fictive pour la démo."
+      },
+      "trajet_bureau_notes": "Trajet fictif.",
+      "disponibilite": "2026-12-01",
+      "disponibilite_texte": "2026-12-01",
+      "cession_ou_sous_location": null,
+      "meuble": false,
+      "unites": null,
+      "notes": [
+        "Annonce inventée pour la deuxième recherche d’exemple."
       ],
       "adresse_approximative": false,
       "google_maps_url": "https://www.google.com/maps/search/?api=1&query=Exempleville"

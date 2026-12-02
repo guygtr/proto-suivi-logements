@@ -10,6 +10,16 @@ import {
   synchroniserAchatsDepuisGithub,
 } from "./achats.js";
 import { traiterFragmentJeton } from "./jeton-qr.js";
+import {
+  ID_FAVORIS,
+  chargerRechercheChoisie,
+  sauverRechercheChoisie as memoriserRecherche,
+  idsFavoris,
+  idsLogementsSelection,
+  recherchesOrigine,
+  optionsSelecteur,
+  libelleOption,
+} from "./recherches.js";
 
 const TZ = "America/Toronto";
 const CLE_JETON = "suivi-logements-jeton";
@@ -38,6 +48,7 @@ const etat = {
   tri: "recherche",
   toastMinuteur: null,
   erreurAcces: null,
+  rechercheId: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -263,6 +274,8 @@ async function enregistrerFiche(id, patch) {
     par: prenomActuel(),
   };
   sauverStatutsLocaux();
+  rendreSelecteurRecherche();
+  rendreBlocRecherche();
   rendreListe();
   try {
     await pousserStatuts();
@@ -276,16 +289,36 @@ function logementParId(id) {
   return (etat.donnees.logements || []).find((l) => l.id === id) || null;
 }
 
-function idsRechercheEnForce() {
-  const ef = etat.donnees.en_force || {};
-  if (Array.isArray(ef.logement_ids) && ef.logement_ids.length) return ef.logement_ids.slice();
-  const rec = (etat.donnees.recherches || []).find((r) => r.id === ef.recherche_id);
-  return rec && Array.isArray(rec.logement_ids) ? rec.logement_ids.slice() : [];
+function appliquerRechercheMemorisee() {
+  etat.rechercheId = chargerRechercheChoisie(localStorage, etat.donnees);
 }
 
-function rechercheEnForce() {
-  const id = (etat.donnees.en_force || {}).recherche_id;
-  return (etat.donnees.recherches || []).find((r) => r.id === id) || (etat.donnees.recherches || [])[0] || null;
+function sauverRechercheChoisie() {
+  memoriserRecherche(localStorage, etat.rechercheId);
+}
+
+function rechercheChoisie() {
+  if (etat.rechercheId === ID_FAVORIS) return null;
+  return (etat.donnees.recherches || []).find((r) => r.id === etat.rechercheId) || null;
+}
+
+function vueFavoris() {
+  return etat.rechercheId === ID_FAVORIS;
+}
+
+function idsVue() {
+  return idsLogementsSelection(etat.donnees, etat.statuts, etat.rechercheId);
+}
+
+function texteProvenance(logementId) {
+  const recs = recherchesOrigine(etat.donnees, logementId);
+  if (!recs.length) return "";
+  const bits = recs.map((r) => {
+    const titre = r.titre || r.id;
+    const date = r.date ? formaterDate(r.date) : "";
+    return date ? `${titre} (${date})` : titre;
+  });
+  return `Vu dans : ${bits.join(" · ")}`;
 }
 
 function recommandationsMap(recherche) {
@@ -352,15 +385,41 @@ function rendreCriteres(c) {
   return `<details class="pliable pliable--criteres"><summary>Critères de recherche</summary>${html}</details>`;
 }
 
-function rendreRechercheEnForce() {
-  const rec = rechercheEnForce();
+function rendreSelecteurRecherche() {
+  const sel = $("select-recherche");
+  if (!sel) return;
+  const options = optionsSelecteur(etat.donnees, etat.statuts)
+    .map((opt) => `<option value="${echap(opt.id)}">${echap(libelleOption(opt, formaterDate))}</option>`);
+  sel.innerHTML = options.join("");
+  const valeur = etat.rechercheId || (rechercheChoisie() && rechercheChoisie().id) || ID_FAVORIS;
+  if ([...sel.options].some((o) => o.value === valeur)) sel.value = valeur;
+}
+
+function rendreBlocRecherche() {
   const bloc = $("recherche-en-force");
+  if (!bloc) return;
+  if (vueFavoris()) {
+    const n = idsFavoris(etat.donnees, etat.statuts).length;
+    bloc.hidden = false;
+    bloc.className = "bloc bloc--favoris";
+    bloc.setAttribute("aria-label", "Favoris");
+    bloc.innerHTML = `
+      <p class="badge-favoris">Liste générale</p>
+      <h2>Favoris</h2>
+      <p class="meta-recherche">${n} annonce${n > 1 ? "s" : ""} étoilée${n > 1 ? "s" : ""}, toutes recherches confondues.</p>
+    `;
+    return;
+  }
+  const rec = rechercheChoisie();
   if (!rec) {
     bloc.hidden = true;
     bloc.innerHTML = "";
     return;
   }
+  const enForce = ((etat.donnees.en_force || {}).recherche_id === rec.id);
   bloc.hidden = false;
+  bloc.className = enForce ? "bloc bloc--force" : "bloc";
+  bloc.setAttribute("aria-label", rec.titre || "Recherche choisie");
   const n = (rec.logement_ids || []).length;
   const reco = Array.isArray(rec.recommandations) ? rec.recommandations : [];
   const recoHtml = reco.length
@@ -384,7 +443,7 @@ function rendreRechercheEnForce() {
     ? rec.sources_consultees_sans_resultat_ou_bloquees
     : [];
   bloc.innerHTML = `
-    <p class="badge-force">Recherche en force</p>
+    ${enForce ? `<p class="badge-force">Recherche en force</p>` : ""}
     <h2>${echap(rec.titre || rec.id)}</h2>
     <p class="meta-recherche">
       ${echap(formaterDate(rec.date))}
@@ -401,28 +460,6 @@ function rendreRechercheEnForce() {
         : ""
     }
   `;
-}
-
-function rendreAutresRecherches() {
-  const bloc = $("autres-recherches");
-  const enForceId = (etat.donnees.en_force || {}).recherche_id;
-  const autres = (etat.donnees.recherches || []).filter((r) => r.id !== enForceId);
-  if (!autres.length) {
-    bloc.hidden = true;
-    bloc.innerHTML = "";
-    return;
-  }
-  bloc.hidden = false;
-  bloc.innerHTML = `<h2>Autres recherches</h2>${autres
-    .map((r) => {
-      const n = (r.logement_ids || []).length;
-      return `<article class="carte carte--recherche" data-recherche="${echap(r.id)}">
-        <h3>${echap(r.titre || r.id)}</h3>
-        <p class="meta-recherche">${echap(formaterDate(r.date))} · ${n} logement${n > 1 ? "s" : ""}</p>
-        ${rendreCriteres(r.criteres)}
-      </article>`;
-    })
-    .join("")}`;
 }
 
 function rendreListes() {
@@ -514,7 +551,7 @@ function htmlLoyer(loge) {
   return formaterArgent(loge.loyer_cad);
 }
 
-function htmlCarte(loge, reco) {
+function htmlCarte(loge, reco, provenanceTxt) {
   const st = ficheStatut(loge.id);
   const url = urlSur(loge.url);
   const maps = urlSur(loge.google_maps_url);
@@ -563,6 +600,7 @@ function htmlCarte(loge, reco) {
         <div class="carte__titre">
           <h3>${echap(loge.titre || loge.adresse || loge.id)}</h3>
           <p class="quartier">${echap(loge.quartier)}${loge.secteur ? ` · ${echap(loge.secteur)}` : ""}</p>
+          ${provenanceTxt ? `<p class="provenance">${echap(provenanceTxt)}</p>` : ""}
           <p class="loyer loyer--sommaire">${echap(htmlLoyer(loge))}<span class="loyer__type"> · ${echap(typeTxt)}</span></p>
           ${badgesSommaire.length ? `<div class="badges badges--sommaire">${badgesSommaire.join("")}</div>` : ""}
         </div>
@@ -620,14 +658,13 @@ function htmlCarte(loge, reco) {
 }
 
 function logementsVisibles() {
-  const rec = rechercheEnForce();
-  const reco = recommandationsMap(rec);
-  const ids = idsRechercheEnForce();
+  const rec = rechercheChoisie();
+  const reco = vueFavoris() ? new Map() : recommandationsMap(rec);
+  const ids = idsVue();
   const parId = new Map((etat.donnees.logements || []).map((l) => [l.id, l]));
   let liste = ids.map((id) => parId.get(id)).filter(Boolean);
   liste = liste.filter((l) => {
     const st = ficheStatut(l.id);
-    if (etat.filtre === "favoris") return st.favori;
     if (etat.filtre === "tous") return true;
     return st.statut === etat.filtre;
   });
@@ -640,27 +677,26 @@ function logementsVisibles() {
 }
 
 function compterFiltres() {
-  const ids = idsRechercheEnForce();
+  const ids = idsVue();
   const parId = new Map((etat.donnees.logements || []).map((l) => [l.id, l]));
-  const comptes = { tous: 0, favoris: 0 };
+  const comptes = { tous: 0 };
   for (const s of STATUTS_SUGGERES) comptes[s.code] = 0;
   for (const id of ids) {
     if (!parId.has(id)) continue;
     const st = ficheStatut(id);
     comptes.tous += 1;
     comptes[st.statut] = (comptes[st.statut] || 0) + 1;
-    if (st.favori) comptes.favoris += 1;
   }
   return comptes;
 }
 
 function rendreFiltres() {
+  if (etat.filtre === "favoris") etat.filtre = "tous";
   const comptes = compterFiltres();
   const bar = $("filtres");
   const boutons = [
     { code: "tous", libelle: "Tous" },
     ...STATUTS_SUGGERES,
-    { code: "favoris", libelle: "Favoris" },
   ];
   bar.innerHTML = boutons
     .map(
@@ -703,10 +739,17 @@ function rendreListe() {
   const actif = document.activeElement && document.activeElement.id;
   $("compte-liste").textContent = `${liste.length} logement${liste.length > 1 ? "s" : ""} affiché${liste.length > 1 ? "s" : ""}`;
   if (!liste.length) {
-    racine.innerHTML = `<p class="vide">Aucun logement pour ce filtre.</p>`;
+    racine.innerHTML = vueFavoris() && etat.filtre === "tous"
+      ? `<p class="vide">Aucun favori pour le moment. Touche l’étoile sur une annonce pour l’ajouter à cette liste.</p>`
+      : `<p class="vide">Aucun logement pour ce filtre.</p>`;
     return;
   }
-  racine.innerHTML = liste.map((l) => htmlCarte(l, reco.get(l.id))).join("");
+  racine.innerHTML = liste
+    .map((l) => {
+      const prov = vueFavoris() ? texteProvenance(l.id) : "";
+      return htmlCarte(l, reco.get(l.id), prov);
+    })
+    .join("");
   restaurerDetailsOuverts(racine, "data-id", ouverts);
   if (actif) {
     const el = document.getElementById(actif);
@@ -717,8 +760,9 @@ function rendreListe() {
 
 function rendreTout() {
   majBandeau();
-  rendreRechercheEnForce();
-  rendreAutresRecherches();
+  appliquerRechercheMemorisee();
+  rendreSelecteurRecherche();
+  rendreBlocRecherche();
   rendreListes();
   rendreListe();
   const g = etat.donnees.genere_le;
@@ -794,6 +838,13 @@ function lierEvenements() {
     reinitialiserErreurAccesAchats();
     majBandeau();
     toast("Jeton oublié sur cet appareil.");
+  });
+  $("select-recherche").addEventListener("change", (ev) => {
+    etat.rechercheId = ev.target.value;
+    sauverRechercheChoisie();
+    etat.filtre = "tous";
+    rendreBlocRecherche();
+    rendreListe();
   });
   $("filtres").addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-filtre]");

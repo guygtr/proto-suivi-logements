@@ -71,10 +71,10 @@ Les inviter comme collaboratrices reste utile si elles doivent voir le dépôt s
 
 ## Fonctionnement
 
-- Recherche **en force** en haut (date, liste), puis les autres recherches s’il y en a. Les **critères de recherche** sont derrière un bouton replié : un clic affiche le détail.
+- Un sélecteur **Recherche** en haut de l’onglet Logements permet de n’afficher **qu’une liste à la fois**. La première option est la liste générale **Favoris** (toutes les annonces étoilées, sans doublon, avec la recherche d’origine). Viennent ensuite chaque recherche (titre, date, nombre). Par défaut, c’est la recherche en force, sinon la plus récente. Le choix est mémorisé sur l’appareil ; s’il n’existe plus, on revient au défaut. Les critères de la recherche choisie restent derrière un bouton replié.
 - Listes enregistrées (`listes`) : le bloc reste masqué si l’objet est vide. Sinon, chaque liste s’affiche en une ligne (titre et nombre) et se déplie au clic.
-- Chaque logement s’affiche d’abord en **ligne courte** : titre, quartier, loyer, type, badges Choix / À vérifier, lien **Annonce**, favori et statut. Un clic sur la ligne ouvre le détail (inclusions, métro, laveuse, notes, coût estimé, adresse, liens Annonce et Google Maps, source, mise à jour). Le lien Annonce, l’étoile et le statut restent utilisables sans ouvrir la fiche.
-- Favori (étoile) et statut commun : nouveau, à visiter, visité, rejeté, choisi. Filtres et tri par loyer.
+- Chaque logement s’affiche d’abord en **ligne courte** : titre, quartier, loyer, type, badges Choix / À vérifier, lien **Annonce**, favori et statut. Un clic sur la ligne ouvre le détail (inclusions, métro, laveuse, notes, coût estimé, adresse, liens Annonce et Google Maps, source, mise à jour). Le lien Annonce, l’étoile et le statut restent utilisables sans ouvrir la fiche. Dans Favoris, une mention discrète indique de quelle recherche vient l’annonce.
+- L’étoile ajoute ou retire l’annonce de la liste **Favoris** tout de suite (statuts communs par `id`, synchronisés comme avant). Filtres de statut et tri par loyer s’appliquent à la liste choisie.
 - Statuts liés à l’`id` du logement, dans `data/statuts.json` du dépôt privé. En cas d’écriture en même temps (conflit HTTP 409 ou 422), le site relit, fusionne par `id` (la mise à jour la plus récente l’emporte) et réécrit.
 - Si le jeton est **invalide ou expiré**, un bandeau le dit clairement (le jeton `logement-mtl` expire le **1er mars 2027**) et rappelle de rescanner le code QR ou d’entrer un nouveau jeton dans Réglages. S’il n’a pas accès au dépôt, le bandeau l’indique aussi. Le jeton n’est jamais affiché.
 - Le site n’affiche **aucun revenu**.
@@ -90,6 +90,7 @@ Les filtres (pièce et statut) affichent un total : `prix_moyen_cad × quantite`
 
 ```bash
 node tests/test-sync.mjs
+node tests/test-recherches.mjs      # sélecteur de recherche et liste Favoris
 node tests/test-jeton-qr.mjs        # jeton par fragment (faux jeton bidon)
 python3 tests/test-qr-navigateur.py  # navigateur headless, bureau et cell
 ```
