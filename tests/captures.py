@@ -13,7 +13,9 @@ from playwright.sync_api import sync_playwright
 
 RACINE = Path(__file__).resolve().parents[1]
 SORTIE = RACINE / "captures"
+PUBLIE = RACINE / "captures-publie"
 SORTIE.mkdir(exist_ok=True)
+PUBLIE.mkdir(exist_ok=True)
 
 CONSOLE: list[str] = []
 
@@ -55,6 +57,18 @@ def attendre(page):
     page.wait_for_selector("#recherche-en-force h2", timeout=15000)
 
 
+def remonter(page):
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(150)
+
+
+def capturer_publie(page, nom, full_page=False, remonter_haut=True):
+    if remonter_haut:
+        remonter(page)
+    page.screenshot(path=str(PUBLIE / nom), full_page=full_page)
+    page.screenshot(path=str(SORTIE / nom), full_page=full_page)
+
+
 def main():
     port = port_libre()
     httpd = servir(port)
@@ -79,6 +93,7 @@ def main():
             attendre(page)
             page.screenshot(path=str(SORTIE / "liste-en-force-bureau.png"), full_page=False)
             page.screenshot(path=str(SORTIE / "liste-en-force-bureau-pleine.png"), full_page=True)
+            capturer_publie(page, "selecteur-recherche-bureau.png")
 
             carte_verif = page.locator(".carte").filter(has=page.locator(".badge--verifier")).first
             carte_verif.scroll_into_view_if_needed()
@@ -152,7 +167,9 @@ def main():
                     erreurs.append("La provenance de l’annonce est absente dans Favoris.")
                 elif "Démo locale" not in prov.inner_text() or "précédente" not in prov.inner_text():
                     erreurs.append(f"La provenance devrait citer les deux recherches, pas {prov.inner_text()!r}.")
-            cartes_fav.first.locator(".btn-favori").click()
+                capturer_publie(page, "favoris-bureau.png")
+            if cartes_fav.count():
+                cartes_fav.first.locator(".btn-favori").click()
             page.wait_for_timeout(400)
             if page.locator("#liste .carte").count() != 0:
                 erreurs.append("Retirer l’étoile n’a pas enlevé l’annonce de Favoris.")
@@ -195,6 +212,19 @@ def main():
             attendre(page_m)
             page_m.screenshot(path=str(SORTIE / "liste-en-force-cell.png"), full_page=False)
             page_m.screenshot(path=str(SORTIE / "liste-en-force-cell-pleine.png"), full_page=True)
+            capturer_publie(page_m, "selecteur-recherche-cell.png")
+            carte_m = page_m.locator("#liste .carte").first
+            carte_m.scroll_into_view_if_needed()
+            page_m.wait_for_timeout(200)
+            capturer_publie(page_m, "sommaires-lien-cell.png", remonter_haut=False)
+            carte_m.locator(".btn-favori").click()
+            page_m.wait_for_timeout(400)
+            page_m.locator("#select-recherche").select_option("favoris")
+            page_m.wait_for_timeout(400)
+            if page_m.locator("#liste .carte").count() < 1:
+                erreurs.append("Sur le cell, l’annonce étoilée n’apparaît pas dans Favoris.")
+            else:
+                capturer_publie(page_m, "favoris-cell.png")
             page_m.locator("#pied").scroll_into_view_if_needed()
             page_m.screenshot(path=str(SORTIE / "pied-de-page-cell.png"), full_page=False)
             contexte_m.close()
@@ -207,6 +237,9 @@ def main():
     graves = [g for g in graves if "favicon" not in g.lower()]
     print("Captures :", SORTIE)
     for f in sorted(SORTIE.glob("*.png")):
+        print(" -", f.name, f.stat().st_size, "octets")
+    print("Captures publiées :", PUBLIE)
+    for f in sorted(PUBLIE.glob("selecteur-recherche-*.png")) + sorted(PUBLIE.glob("favoris-*.png")) + sorted(PUBLIE.glob("sommaires-lien-cell.png")):
         print(" -", f.name, f.stat().st_size, "octets")
     if CONSOLE:
         print("Console :")
