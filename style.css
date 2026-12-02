@@ -420,9 +420,11 @@ dialog input { width: 100%; }
 .carte--liste .muted { margin-top: var(--s-3); }
 .carte__ligne .carte__actions { margin-top: 0; }
 
-.tri-ligne--recherche { margin-top: 0; margin-bottom: var(--s-3); align-items: center; }
+.tri-ligne--recherche { margin-top: 0; margin-bottom: var(--s-3); align-items: center; width: 100%; }
+.tri-ligne--recherche label { flex: none; }
 .tri-ligne--recherche select {
   flex: 1 1 12rem;
+  width: 100%;
   min-width: 0;
   max-width: 100%;
   text-overflow: ellipsis;

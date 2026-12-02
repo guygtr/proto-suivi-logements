@@ -19,6 +19,7 @@ import {
   recherchesOrigine,
   optionsSelecteur,
   libelleOption,
+  libelleProvenance,
 } from "./recherches.js";
 
 const TZ = "America/Toronto";
@@ -311,14 +312,7 @@ function idsVue() {
 }
 
 function texteProvenance(logementId) {
-  const recs = recherchesOrigine(etat.donnees, logementId);
-  if (!recs.length) return "";
-  const bits = recs.map((r) => {
-    const titre = r.titre || r.id;
-    const date = r.date ? formaterDate(r.date) : "";
-    return date ? `${titre} (${date})` : titre;
-  });
-  return `Vu dans : ${bits.join(" · ")}`;
+  return libelleProvenance(recherchesOrigine(etat.donnees, logementId), formaterDate);
 }
 
 function recommandationsMap(recherche) {
