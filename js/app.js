@@ -324,10 +324,6 @@ function rendreCriteres(c) {
   }
   if (c.destination_bureau) puces.push(`Bureau : ${c.destination_bureau}`);
   if (c.laveuse_secheuse) puces.push(`Laveuse-sécheuse : ${c.laveuse_secheuse}`);
-  if (c.revenu_net_mensuel_cad && (c.revenu_net_mensuel_cad.min != null || c.revenu_net_mensuel_cad.max != null)) {
-    const { min, max } = c.revenu_net_mensuel_cad;
-    puces.push(`Revenu net mensuel : ${min != null ? formaterArgent(min) : "?"} à ${max != null ? formaterArgent(max) : "?"}`);
-  }
   if (Array.isArray(c.sources) && c.sources.length) puces.push(`Sources : ${c.sources.join(", ")}`);
   if (Array.isArray(c.exclusions_sources) && c.exclusions_sources.length) {
     puces.push(`Sources non utilisées : ${c.exclusions_sources.join(" ")}`);

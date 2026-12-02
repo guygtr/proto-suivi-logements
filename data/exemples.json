@@ -5,11 +5,26 @@
   "documentation": {
     "statuts_et_favoris": "EXEMPLE FICTIF. Aucune vraie annonce. Les statuts et favoris restent côté site, rattachés à logement.id.",
     "statuts_suggeres": [
-      { "code": "nouveau", "libelle": "Nouveau" },
-      { "code": "a_visiter", "libelle": "À visiter" },
-      { "code": "visite", "libelle": "Visité" },
-      { "code": "rejete", "libelle": "Rejeté" },
-      { "code": "choisi", "libelle": "Choisi" }
+      {
+        "code": "nouveau",
+        "libelle": "Nouveau"
+      },
+      {
+        "code": "a_visiter",
+        "libelle": "À visiter"
+      },
+      {
+        "code": "visite",
+        "libelle": "Visité"
+      },
+      {
+        "code": "rejete",
+        "libelle": "Rejeté"
+      },
+      {
+        "code": "choisi",
+        "libelle": "Choisi"
+      }
     ],
     "champs_inconnus": "EXEMPLE FICTIF destiné aux essais du site sans jeton. Ce n’est pas une recherche réelle."
   },
@@ -21,21 +36,32 @@
       "verifiee_le": "2026-12-01T18:00:00-05:00",
       "criteres": {
         "loyer_max_cad": 4242,
-        "revenu_net_mensuel_cad": { "min": 5000, "max": 6000 },
-        "types": ["studio", "3½"],
+        "types": [
+          "studio",
+          "3½"
+        ],
         "superficie_min_pi2_environ": 400,
-        "quartiers_inclus": ["Quartier-Exemple"],
-        "quartiers_exclus": ["Quartier-Inventé"],
+        "quartiers_inclus": [
+          "Quartier-Exemple"
+        ],
+        "quartiers_exclus": [
+          "Quartier-Inventé"
+        ],
         "marche_metro_max_minutes": 10,
         "destination_bureau": "1, rue Exemple, Exempleville (QC)",
         "laveuse_secheuse": "optionnelle (exemple fictif)",
-        "sources": ["Exemple"],
+        "sources": [
+          "Exemple"
+        ],
         "exclusions_sources": [],
         "notes": [
           "Fichier d’exemple fictif pour afficher le site sans jeton. Aucune offre réelle."
         ]
       },
-      "logement_ids": ["exemple-studio-01", "exemple-trois-et-demi-01"],
+      "logement_ids": [
+        "exemple-studio-01",
+        "exemple-trois-et-demi-01"
+      ],
       "recommandations": [
         {
           "rang": 1,
@@ -71,8 +97,6 @@
         "electromenagers": false
       },
       "cout_total_estime_cad": 4292,
-      "pourcentage_revenu_2500": null,
-      "pourcentage_revenu_2800": null,
       "laveuse_secheuse": "buanderie_immeuble",
       "metro": {
         "station": "Station-Exemple",
@@ -116,8 +140,6 @@
         "electromenagers": null
       },
       "cout_total_estime_cad": 3131,
-      "pourcentage_revenu_2500": null,
-      "pourcentage_revenu_2800": null,
       "laveuse_secheuse": "dans_le_logement",
       "metro": {
         "station": "Station-Exemple",
@@ -140,7 +162,10 @@
   ],
   "en_force": {
     "recherche_id": "recherche-exemple-fictif",
-    "logement_ids": ["exemple-studio-01", "exemple-trois-et-demi-01"]
+    "logement_ids": [
+      "exemple-studio-01",
+      "exemple-trois-et-demi-01"
+    ]
   },
   "listes": {}
 }
