@@ -86,6 +86,23 @@ def main():
             # Statut + favori sur la première carte
             premiere = page.locator("#liste .carte").first
             premiere.scroll_into_view_if_needed()
+            det = premiere.locator("details")
+            if det.get_attribute("open") is not None:
+                erreurs.append("La première carte n’est pas repliée au départ.")
+            lien_sommaire = premiere.locator("a[data-action='annonce-sommaire']")
+            if lien_sommaire.count() < 1:
+                erreurs.append("Le lien Annonce du sommaire est absent.")
+            else:
+                href = lien_sommaire.get_attribute("href") or ""
+                if not href.startswith("http"):
+                    erreurs.append("Le lien Annonce du sommaire n’a pas une URL http(s).")
+                with page.expect_popup() as attente:
+                    lien_sommaire.click()
+                popup = attente.value
+                popup.close()
+                # Reprendre la carte (le DOM n’est pas recréé, mais on vérifie l’état).
+                if det.get_attribute("open") is not None:
+                    erreurs.append("Le clic sur le lien Annonce du sommaire a déplié la carte.")
             premiere.locator(".btn-favori").click()
             premiere.locator(".select-statut").select_option("a_visiter")
             page.wait_for_timeout(400)

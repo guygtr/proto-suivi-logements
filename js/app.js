@@ -604,6 +604,11 @@ function htmlCarte(loge, reco) {
       </div>
     </details>
         <div class="carte__actions">
+          ${
+            url
+              ? `<a class="btn-lien btn-lien--sommaire" href="${echap(url)}" target="_blank" rel="noopener" data-action="annonce-sommaire">Annonce</a>`
+              : `<span class="muted carte__annonce-absente">Annonce indisponible</span>`
+          }
           <button type="button" class="btn-favori" aria-pressed="${st.favori ? "true" : "false"}" aria-label="${st.favori ? "Retirer des favoris" : "Ajouter aux favoris"}" data-action="favori">
             <span aria-hidden="true">${st.favori ? "★" : "☆"}</span>
           </button>

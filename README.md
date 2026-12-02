@@ -73,7 +73,7 @@ Les inviter comme collaboratrices reste utile si elles doivent voir le dépôt s
 
 - Recherche **en force** en haut (date, liste), puis les autres recherches s’il y en a. Les **critères de recherche** sont derrière un bouton replié : un clic affiche le détail.
 - Listes enregistrées (`listes`) : le bloc reste masqué si l’objet est vide. Sinon, chaque liste s’affiche en une ligne (titre et nombre) et se déplie au clic.
-- Chaque logement s’affiche d’abord en **ligne courte** : titre, quartier, loyer, type, badges Choix / À vérifier, favori et statut. Un clic sur la ligne ouvre le détail (inclusions, métro, laveuse, notes, coût estimé, adresse, liens Annonce et Google Maps, source, mise à jour). L’étoile et le statut restent utilisables sans ouvrir la fiche.
+- Chaque logement s’affiche d’abord en **ligne courte** : titre, quartier, loyer, type, badges Choix / À vérifier, lien **Annonce**, favori et statut. Un clic sur la ligne ouvre le détail (inclusions, métro, laveuse, notes, coût estimé, adresse, liens Annonce et Google Maps, source, mise à jour). Le lien Annonce, l’étoile et le statut restent utilisables sans ouvrir la fiche.
 - Favori (étoile) et statut commun : nouveau, à visiter, visité, rejeté, choisi. Filtres et tri par loyer.
 - Statuts liés à l’`id` du logement, dans `data/statuts.json` du dépôt privé. En cas d’écriture en même temps (conflit HTTP 409 ou 422), le site relit, fusionne par `id` (la mise à jour la plus récente l’emporte) et réécrit.
 - Si le jeton est **invalide ou expiré**, un bandeau le dit clairement (le jeton `logement-mtl` expire le **1er mars 2027**) et rappelle de rescanner le code QR ou d’entrer un nouveau jeton dans Réglages. S’il n’a pas accès au dépôt, le bandeau l’indique aussi. Le jeton n’est jamais affiché.
