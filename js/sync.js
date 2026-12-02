@@ -17,6 +17,18 @@ export function configGithubPrete(cfg) {
   return Boolean(cfg && String(cfg.GITHUB_OWNER || "").trim() && String(cfg.GITHUB_REPO || "").trim());
 }
 
+/** Message clair selon le code HTTP, sans jamais reprendre le jeton. Chaîne vide si ce n’est pas un cas d’accès. */
+export function messageErreurJeton(err) {
+  const statut = err && err.statut;
+  if (statut === 401) {
+    return "Jeton invalide ou expiré (le jeton logement-mtl expire le 1er mars 2027). Rescanne le code QR ou entre un nouveau jeton dans Réglages.";
+  }
+  if (statut === 403 || statut === 404) {
+    return "Le jeton n’a pas accès au dépôt de données.";
+  }
+  return "";
+}
+
 export function fusionnerStatuts(locaux, distants) {
   const out = { ...(distants && typeof distants === "object" ? distants : {}) };
   for (const [id, rec] of Object.entries(locaux && typeof locaux === "object" ? locaux : {})) {
@@ -72,10 +84,18 @@ export function creerClientGithub({ owner, repo, branch = "main", jeton, fetchIm
   };
   if (jeton) entetes.Authorization = `Bearer ${jeton}`;
 
-  async function lire(chemin) {
+  async function lire(chemin, opts = {}) {
     const url = `${racine}/${chemin.split("/").map(encodeURIComponent).join("/")}?ref=${encodeURIComponent(branch)}`;
     const res = await lancer(url, { headers: entetes });
-    if (res.status === 404) return { existe: false, sha: null, data: {} };
+    if (res.status === 404) {
+      if (opts.erreurSiAbsent) {
+        const detail = await lireMessage(res);
+        const err = new Error(`Lecture GitHub 404${detail ? ` : ${detail}` : ""}`);
+        err.statut = 404;
+        throw err;
+      }
+      return { existe: false, sha: null, data: {} };
+    }
     if (!res.ok) {
       const detail = await lireMessage(res);
       const err = new Error(`Lecture GitHub ${res.status}${detail ? ` : ${detail}` : ""}`);

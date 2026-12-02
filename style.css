@@ -341,3 +341,69 @@ dialog input { width: 100%; }
 .total-achats { margin: var(--s-3) 0 0; font-weight: 700; }
 .notes-achat { margin: var(--s-2) 0 0; color: var(--c-text-muted); font-size: var(--t-sm); }
 .prix-achat { margin: var(--s-2) 0 0; }
+
+
+/* Sommaires repliables (critères, cartes, listes, achats) */
+.pliable > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  min-height: 44px;
+}
+.pliable > summary::-webkit-details-marker,
+.pliable > summary::marker { display: none; content: ""; }
+.pliable > summary::before {
+  content: "";
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-top: 0.55rem;
+  border-right: 2px solid var(--color-gold);
+  border-bottom: 2px solid var(--color-gold);
+  transform: rotate(-45deg);
+  transition: transform .15s;
+}
+.pliable[open] > summary::before {
+  transform: rotate(45deg);
+  margin-top: 0.45rem;
+}
+
+.pliable--criteres { margin: 0 0 var(--s-3); }
+.pliable--criteres > summary {
+  align-items: center;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-md);
+  background: rgba(230, 195, 106, .08);
+  border: 1px solid rgba(230, 195, 106, .28);
+  font: 700 var(--t-sm)/1.2 var(--f-sans);
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.pliable--criteres > summary::before { margin-top: 0; }
+.pliable--criteres[open] > summary::before { margin-top: 0; }
+.pliable--criteres .criteres { margin: var(--s-3) 0 0; }
+.pliable--criteres .notes-criteres { margin-top: var(--s-3); }
+
+.carte__ligne {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s-3);
+  align-items: start;
+}
+.pliable--carte { min-width: 0; }
+.carte__sommaire { width: 100%; }
+.carte__sommaire .carte__titre { flex: 1 1 auto; min-width: 0; }
+.carte__sommaire h3 { margin: 0 0 var(--s-1); }
+.loyer--sommaire { margin: var(--s-1) 0 0; font-size: 1.05rem; }
+.badges--sommaire { margin: var(--s-2) 0 0; }
+.carte__detail {
+  margin-top: var(--s-3);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--c-border);
+  grid-column: 1 / -1;
+}
+.carte--liste .liste-liens,
+.carte--liste .muted { margin-top: var(--s-3); }
+.carte__ligne .carte__actions { margin-top: 0; }

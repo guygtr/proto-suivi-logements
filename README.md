@@ -71,16 +71,18 @@ Les inviter comme collaboratrices reste utile si elles doivent voir le dépôt s
 
 ## Fonctionnement
 
-- Recherche **en force** en haut (critères, date, liste), puis les autres recherches s’il y en a.
-- Listes futures (`listes`) : le bloc reste masqué si l’objet est vide.
-- Chaque logement : lien vers l’annonce, lien Google Maps, quartier, loyer, type, superficie, métro, inclusions. Les notes « à vérifier » ont un badge bien visible.
+- Recherche **en force** en haut (date, liste), puis les autres recherches s’il y en a. Les **critères de recherche** sont derrière un bouton replié : un clic affiche le détail.
+- Listes enregistrées (`listes`) : le bloc reste masqué si l’objet est vide. Sinon, chaque liste s’affiche en une ligne (titre et nombre) et se déplie au clic.
+- Chaque logement s’affiche d’abord en **ligne courte** : titre, quartier, loyer, type, badges Choix / À vérifier, favori et statut. Un clic sur la ligne ouvre le détail (inclusions, métro, laveuse, notes, coût estimé, adresse, liens Annonce et Google Maps, source, mise à jour). L’étoile et le statut restent utilisables sans ouvrir la fiche.
 - Favori (étoile) et statut commun : nouveau, à visiter, visité, rejeté, choisi. Filtres et tri par loyer.
 - Statuts liés à l’`id` du logement, dans `data/statuts.json` du dépôt privé. En cas d’écriture en même temps (conflit HTTP 409 ou 422), le site relit, fusionne par `id` (la mise à jour la plus récente l’emporte) et réécrit.
+- Si le jeton est **invalide ou expiré**, un bandeau le dit clairement (le jeton `logement-mtl` expire le **1er mars 2027**) et rappelle de rescanner le code QR ou d’entrer un nouveau jeton dans Réglages. S’il n’a pas accès au dépôt, le bandeau l’indique aussi. Le jeton n’est jamais affiché.
+- Le site n’affiche **aucun revenu**.
 
 
 ## Achats
 
-Un onglet **Achats** affiche la liste d’articles pour emménager. Sans jeton, ce sont des **exemples fictifs**. Avec un jeton, le site lit `data/achats.json` dans le dépôt privé et enregistre les statuts communs (à acheter, possède déjà, acheté, reçu en cadeau, pas nécessaire) dans `data/achats-statuts.json`, avec la même fusion en cas d’écriture simultanée.
+Un onglet **Achats** affiche la liste d’articles pour emménager, en **ligne courte** (nom, prix, statut) : le détail (pièce, quantité, priorité, notes, sources) s’ouvre au clic. Le menu de statut reste utilisable sans déplier la fiche. Sans jeton, ce sont des **exemples fictifs**. Avec un jeton, le site lit `data/achats.json` dans le dépôt privé et enregistre les statuts communs (à acheter, possède déjà, acheté, reçu en cadeau, pas nécessaire) dans `data/achats-statuts.json`, avec la même fusion en cas d’écriture simultanée.
 
 Les filtres (pièce et statut) affichent un total : `prix_moyen_cad × quantite` pour les articles qui ont un prix, plus le nombre d’articles sans prix (« prix à vérifier »). Ce dépôt public ne contient aucune vraie liste d’achats.
 

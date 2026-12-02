@@ -36,6 +36,7 @@ export const etatAchats = {
   statuts: {},
   filtrePiece: "tous",
   filtreStatut: "tous",
+  erreurAcces: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -131,13 +132,15 @@ function libellePiece(code) {
 export async function chargerAchats() {
   if (modeSync()) {
     try {
-      const { existe, data } = await client().lire(cfg.ACHATS_PATH);
+      const { existe, data } = await client().lire(cfg.ACHATS_PATH, { erreurSiAbsent: true });
       if (existe && data && Array.isArray(data.articles)) {
         etatAchats.donnees = data;
         etatAchats.source = "github";
+        etatAchats.erreurAcces = null;
         return etatAchats;
       }
     } catch (err) {
+      etatAchats.erreurAcces = err;
       console.warn("Chargement des achats depuis GitHub impossible, exemples utilisés.", err);
     }
   }
@@ -153,6 +156,10 @@ export async function synchroniserAchatsDepuisGithub() {
   const { existe, data } = await client().lire(cfg.ACHATS_STATUTS_PATH);
   etatAchats.statuts = fusionnerStatuts(etatAchats.statuts, existe ? data : {});
   sauverStatutsLocaux();
+}
+
+export function reinitialiserErreurAccesAchats() {
+  etatAchats.erreurAcces = null;
 }
 
 async function pousser() {
@@ -208,24 +215,34 @@ function htmlCarte(a) {
     })
     .join("");
   const priorite = PRIORITE_LIBELLES[a.priorite] || a.priorite;
+  const prixSommaire = sansPrix
+    ? `<span class="badge badge--verifier">Prix à vérifier</span>`
+    : echap(formaterArgent(a.prix_moyen_cad));
   return `<article class="carte" data-achat-id="${echap(a.id)}">
-    <div class="carte__haut">
-      <div class="carte__titre">
-        <h3>${echap(a.nom)}</h3>
+    <div class="carte__ligne">
+    <details class="pliable pliable--carte">
+      <summary class="carte__sommaire">
+        <div class="carte__titre">
+          <h3>${echap(a.nom)}</h3>
+          <p class="loyer loyer--sommaire">${prixSommaire}</p>
+        </div>
+      </summary>
+      <div class="carte__detail">
         <p class="quartier">${echap(libellePiece(a.piece))} · qté ${echap(a.quantite)}</p>
+        <div class="badges">
+          <span class="badge">${echap(priorite)}</span>
+          ${sansPrix ? `<span class="badge badge--verifier">Prix à vérifier</span>` : ""}
+        </div>
+        ${prixHtml}
+        ${a.notes ? `<p class="notes-achat">${echap(a.notes)}</p>` : ""}
+        <p class="liens">${liens || `<span class="muted">Aucune source pour l’instant</span>`}</p>
       </div>
+    </details>
       <div class="carte__actions">
         <label class="sr-only" for="achat-statut-${echap(a.id)}">Statut</label>
         <select id="achat-statut-${echap(a.id)}" class="select-statut" data-action="achat-statut">${options}</select>
       </div>
     </div>
-    <div class="badges">
-      <span class="badge">${echap(priorite)}</span>
-      ${sansPrix ? `<span class="badge badge--verifier">Prix à vérifier</span>` : ""}
-    </div>
-    ${prixHtml}
-    ${a.notes ? `<p class="notes-achat">${echap(a.notes)}</p>` : ""}
-    <p class="liens">${liens || `<span class="muted">Aucune source pour l’instant</span>`}</p>
   </article>`;
 }
 
@@ -261,11 +278,24 @@ export function rendreAchats() {
   $("total-achats").textContent = `Total : ${formaterArgent(somme)} (${sans} article${sans > 1 ? "s" : ""} sans prix)`;
 
   const liste = $("liste-achats");
+  const ouverts = liste
+    ? [...liste.querySelectorAll("details[open]")].map((d) => d.closest("[data-achat-id]")?.getAttribute("data-achat-id")).filter(Boolean)
+    : [];
+  const actif = document.activeElement && document.activeElement.id;
   if (!visibles.length) {
     liste.innerHTML = `<p class="vide">Aucun article pour ce filtre.</p>`;
     return;
   }
   liste.innerHTML = visibles.map(htmlCarte).join("");
+  for (const id of ouverts) {
+    const carte = liste.querySelector(`[data-achat-id="${CSS.escape(id)}"]`);
+    const det = carte && carte.querySelector("details");
+    if (det) det.open = true;
+  }
+  if (actif) {
+    const el = document.getElementById(actif);
+    if (el) el.focus();
+  }
 }
 
 export function lierAchats({ toast }) {

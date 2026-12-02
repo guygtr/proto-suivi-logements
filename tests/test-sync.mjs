@@ -1,7 +1,7 @@
 /**
  * Tests de la fusion et des conflits 409/422, avec un faux serveur (pas de vrai GitHub).
  */
-import { fusionnerStatuts, creerClientGithub, encoderBase64Utf8, decoderBase64Utf8 } from "../js/sync.js";
+import { fusionnerStatuts, creerClientGithub, encoderBase64Utf8, decoderBase64Utf8, messageErreurJeton } from "../js/sync.js";
 
 let echoues = 0;
 let reussis = 0;
@@ -223,6 +223,53 @@ function reponse(status, json) {
   );
   assert(data["exemple-4"].statut === "visite", "422 : l’ajout local survit à la reprise");
   assert(data["exemple-1"].statut === "choisi", "422 : la version distante concurrente est fusionnée");
+}
+
+console.log("4) Classement des erreurs de jeton (401 / 403 / 404)");
+const msg401 = messageErreurJeton({ statut: 401 });
+const msg403 = messageErreurJeton({ statut: 403 });
+const msg404 = messageErreurJeton({ statut: 404 });
+assert(msg401.includes("Jeton invalide ou expiré") && msg401.includes("1er mars 2027"), "401 : message d’expiration");
+assert(msg401.includes("code QR") && msg401.includes("Réglages"), "401 : indique QR ou Réglages");
+assert(msg403 === "Le jeton n’a pas accès au dépôt de données.", "403 : pas d’accès au dépôt");
+assert(msg404 === msg403, "404 : même message que 403");
+assert(messageErreurJeton({ statut: 500 }) === "", "500 : pas un message de jeton");
+assert(messageErreurJeton({ statut: 0 }) === "" && messageErreurJeton(null) === "" && messageErreurJeton(new Error("réseau")) === "", "erreur réseau ou vide : pas un message de jeton");
+assert(!msg401.includes("github_pat_") && !msg401.includes("ghp_") && !msg403.includes("github_pat_"), "aucun jeton dans les messages");
+
+{
+  const fetchImpl = async () => ({
+    ok: false,
+    status: 401,
+    json: async () => ({ message: "Bad credentials" }),
+  });
+  const client = creerClientGithub({ owner: "exemple", repo: "proto-test", jeton: "demo", fetchImpl });
+  let statut = null;
+  try {
+    await client.lire("data/recherches.json", { erreurSiAbsent: true });
+  } catch (err) {
+    statut = err.statut;
+  }
+  assert(statut === 401, "lire() pose err.statut = 401");
+  assert(messageErreurJeton({ statut }).includes("invalide ou expiré"), "le classement suit err.statut de lire()");
+}
+
+{
+  const fetchImpl = async () => ({
+    ok: false,
+    status: 404,
+    json: async () => ({ message: "Not Found" }),
+  });
+  const client = creerClientGithub({ owner: "exemple", repo: "proto-test", jeton: "demo", fetchImpl });
+  const sans = await client.lire("data/statuts.json");
+  assert(sans.existe === false, "404 sans option : fichier considéré absent");
+  let statut = null;
+  try {
+    await client.lire("data/recherches.json", { erreurSiAbsent: true });
+  } catch (err) {
+    statut = err.statut;
+  }
+  assert(statut === 404, "404 avec erreurSiAbsent : err.statut = 404");
 }
 
 console.log("");

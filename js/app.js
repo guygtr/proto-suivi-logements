@@ -1,11 +1,12 @@
 import * as cfg from "./config.js";
-import { STATUTS_SUGGERES, configGithubPrete, creerClientGithub, fusionnerStatuts } from "./sync.js";
+import { STATUTS_SUGGERES, configGithubPrete, creerClientGithub, fusionnerStatuts, messageErreurJeton } from "./sync.js";
 import {
   chargerAchats,
   chargerStatutsAchatsLocaux,
   etatAchats,
   lierAchats,
   rendreAchats,
+  reinitialiserErreurAccesAchats,
   synchroniserAchatsDepuisGithub,
 } from "./achats.js";
 import { traiterFragmentJeton } from "./jeton-qr.js";
@@ -36,6 +37,7 @@ const etat = {
   filtre: "tous",
   tri: "recherche",
   toastMinuteur: null,
+  erreurAcces: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -168,9 +170,21 @@ function afficherAvisJeton(etatJeton) {
   setTimeout(() => { el.hidden = true; }, 10000);
 }
 
+function noterErreurAcces(err) {
+  if (err && err.statut && !etat.erreurAcces) {
+    etat.erreurAcces = err;
+  }
+}
+
 function majBandeau() {
   const el = $("bandeau-sync");
   if (!el) return;
+  const msgJeton = messageErreurJeton(etat.erreurAcces) || messageErreurJeton(etatAchats.erreurAcces);
+  if (msgJeton) {
+    el.className = "bandeau bandeau--local";
+    el.textContent = msgJeton;
+    return;
+  }
   const depuisDepot = etat.sourceDonnees === "github" && etatAchats.source === "github" && modeSyncPossible();
   if (depuisDepot) {
     el.className = "bandeau bandeau--ok";
@@ -194,11 +208,13 @@ async function chargerRecherches() {
         branch: cfg.GITHUB_BRANCH || "main",
         jeton: localStorage.getItem(CLE_JETON),
       });
-      const { existe, data } = await client.lire(cfg.RECHERCHES_PATH);
+      const { existe, data } = await client.lire(cfg.RECHERCHES_PATH, { erreurSiAbsent: true });
       if (existe && data && Array.isArray(data.logements) && Array.isArray(data.recherches)) {
+        etat.erreurAcces = null;
         return { data, source: "github" };
       }
     } catch (err) {
+      noterErreurAcces(err);
       console.warn("Chargement des recherches depuis GitHub impossible, fichier local utilisé.", err);
     }
   }
@@ -328,11 +344,12 @@ function rendreCriteres(c) {
   if (Array.isArray(c.exclusions_sources) && c.exclusions_sources.length) {
     puces.push(`Sources non utilisées : ${c.exclusions_sources.join(" ")}`);
   }
+  if (!puces.length && !(Array.isArray(c.notes) && c.notes.length)) return "";
   let html = `<ul class="criteres">${puces.map((p) => `<li>${echap(p)}</li>`).join("")}</ul>`;
   if (Array.isArray(c.notes) && c.notes.length) {
     html += `<div class="notes-criteres">${c.notes.map((n) => `<p>${echap(n)}</p>`).join("")}</div>`;
   }
-  return html;
+  return `<details class="pliable pliable--criteres"><summary>Critères de recherche</summary>${html}</details>`;
 }
 
 function rendreRechercheEnForce() {
@@ -429,9 +446,15 @@ function rendreListes() {
         .map((loge) => `<li><a href="#logement-${echap(loge.id)}">${echap(loge.titre || loge.adresse || loge.id)}</a></li>`)
         .join("");
       return `<article class="carte carte--liste">
-        <h3>${echap(l.titre)}</h3>
-        <p class="meta-recherche">${l.logement_ids.length} logement${l.logement_ids.length > 1 ? "s" : ""}</p>
-        ${cartes ? `<ul class="liste-liens">${cartes}</ul>` : `<p class="muted">Liste vide.</p>`}
+        <details class="pliable">
+          <summary class="carte__sommaire">
+            <div class="carte__titre">
+              <h3>${echap(l.titre)}</h3>
+              <p class="meta-recherche">${l.logement_ids.length} logement${l.logement_ids.length > 1 ? "s" : ""}</p>
+            </div>
+          </summary>
+          ${cartes ? `<ul class="liste-liens">${cartes}</ul>` : `<p class="muted">Liste vide.</p>`}
+        </details>
       </article>`;
     })
     .join("")}`;
@@ -528,53 +551,66 @@ function htmlCarte(loge, reco) {
       ? `<p class="maj-fiche">Maj. ${echap(formaterDate(st.maj, true))}${st.par ? ` · ${echap(st.par)}` : ""} (heure de Toronto)</p>`
       : "";
 
+  const badgesSommaire = [];
+  if (reco) badgesSommaire.push(`<span class="badge badge--reco">Choix ${reco.rang != null ? echap(reco.rang) : ""}</span>`);
+  if (notesFlag.length) badgesSommaire.push(`<span class="badge badge--verifier">À vérifier</span>`);
+  const badgesDetail = badges.filter((b) => !b.includes("badge--reco") && !b.includes("badge--verifier"));
+
   return `<article class="carte" id="logement-${echap(loge.id)}" data-id="${echap(loge.id)}" data-statut="${echap(st.statut)}" data-favori="${st.favori ? "1" : "0"}">
-    <div class="carte__haut">
-      <div class="carte__titre">
-        <h3>${echap(loge.titre || loge.adresse || loge.id)}</h3>
-        <p class="quartier">${echap(loge.quartier)}${loge.secteur ? ` · ${echap(loge.secteur)}` : ""}</p>
+    <div class="carte__ligne">
+    <details class="pliable pliable--carte">
+      <summary class="carte__sommaire">
+        <div class="carte__titre">
+          <h3>${echap(loge.titre || loge.adresse || loge.id)}</h3>
+          <p class="quartier">${echap(loge.quartier)}${loge.secteur ? ` · ${echap(loge.secteur)}` : ""}</p>
+          <p class="loyer loyer--sommaire">${echap(htmlLoyer(loge))}<span class="loyer__type"> · ${echap(typeTxt)}</span></p>
+          ${badgesSommaire.length ? `<div class="badges badges--sommaire">${badgesSommaire.join("")}</div>` : ""}
+        </div>
+      </summary>
+      <div class="carte__detail">
+        ${badgesDetail.length ? `<div class="badges">${badgesDetail.join("")}</div>` : ""}
+        <p class="loyer">${echap(htmlLoyer(loge))}<span class="loyer__type"> · ${echap(typeTxt)} · ${echap(superf)}</span></p>
+        ${
+          loge.cout_total_estime_cad != null
+            ? `<p class="cout">Coût total estimé : ${echap(formaterArgent(loge.cout_total_estime_cad))}</p>`
+            : `<p class="cout muted">Coût total estimé : non calculé</p>`
+        }
+        <p class="adresse">${echap(loge.adresse || "Adresse non indiquée")}${loge.code_postal && !(loge.adresse || "").includes(loge.code_postal) ? ` · ${echap(loge.code_postal)}` : ""}</p>
+        ${htmlMetro(loge.metro)}
+        <p class="laveuse"><span class="lib">Laveuse-sécheuse</span> ${echap(laveuse)}</p>
+        ${htmlInclusions(loge.inclusions)}
+        ${htmlUnites(loge.unites)}
+        ${
+          notesFlag.length
+            ? `<ul class="notes-verifier">${notesFlag.map((n) => `<li><span class="badge badge--verifier">À vérifier</span> ${echap(n)}</li>`).join("")}</ul>`
+            : ""
+        }
+        ${
+          notesAutres.length
+            ? `<ul class="notes">${notesAutres.map((n) => `<li>${echap(n)}</li>`).join("")}</ul>`
+            : ""
+        }
+        ${reco && reco.raison ? `<p class="raison-carte">${echap(reco.raison)}</p>` : ""}
+        <p class="liens">
+          ${url ? `<a class="btn-lien" href="${echap(url)}" target="_blank" rel="noopener">Annonce (${echap(loge.source || "lien")})</a>` : `<span class="muted">Annonce indisponible</span>`}
+          ${maps ? `<a class="btn-lien btn-lien--maps" href="${echap(maps)}" target="_blank" rel="noopener">Google Maps</a>` : `<span class="muted">Maps indisponible</span>`}
+        </p>
+        <p class="meta-source">Source : ${echap(loge.source || "non indiquée")}${
+          loge.disponibilite_texte || loge.disponibilite
+            ? ` · Dispo. ${echap(loge.disponibilite_texte || formaterDate(loge.disponibilite))}`
+            : ""
+        }</p>
+        ${majTxt}
       </div>
-      <div class="carte__actions">
-        <button type="button" class="btn-favori" aria-pressed="${st.favori ? "true" : "false"}" aria-label="${st.favori ? "Retirer des favoris" : "Ajouter aux favoris"}" data-action="favori">
-          <span aria-hidden="true">${st.favori ? "★" : "☆"}</span>
-        </button>
-        <label class="sr-only" for="statut-${echap(loge.id)}">Statut</label>
-        <select id="statut-${echap(loge.id)}" class="select-statut" data-action="statut">${options}</select>
-      </div>
+    </details>
+        <div class="carte__actions">
+          <button type="button" class="btn-favori" aria-pressed="${st.favori ? "true" : "false"}" aria-label="${st.favori ? "Retirer des favoris" : "Ajouter aux favoris"}" data-action="favori">
+            <span aria-hidden="true">${st.favori ? "★" : "☆"}</span>
+          </button>
+          <label class="sr-only" for="statut-${echap(loge.id)}">Statut</label>
+          <select id="statut-${echap(loge.id)}" class="select-statut" data-action="statut">${options}</select>
+        </div>
     </div>
-    <div class="badges">${badges.join("")}</div>
-    <p class="loyer">${echap(htmlLoyer(loge))}<span class="loyer__type"> · ${echap(typeTxt)} · ${echap(superf)}</span></p>
-    ${
-      loge.cout_total_estime_cad != null
-        ? `<p class="cout">Coût total estimé : ${echap(formaterArgent(loge.cout_total_estime_cad))}</p>`
-        : `<p class="cout muted">Coût total estimé : non calculé</p>`
-    }
-    <p class="adresse">${echap(loge.adresse || "Adresse non indiquée")}${loge.code_postal && !(loge.adresse || "").includes(loge.code_postal) ? ` · ${echap(loge.code_postal)}` : ""}</p>
-    ${htmlMetro(loge.metro)}
-    <p class="laveuse"><span class="lib">Laveuse-sécheuse</span> ${echap(laveuse)}</p>
-    ${htmlInclusions(loge.inclusions)}
-    ${htmlUnites(loge.unites)}
-    ${
-      notesFlag.length
-        ? `<ul class="notes-verifier">${notesFlag.map((n) => `<li><span class="badge badge--verifier">À vérifier</span> ${echap(n)}</li>`).join("")}</ul>`
-        : ""
-    }
-    ${
-      notesAutres.length
-        ? `<ul class="notes">${notesAutres.map((n) => `<li>${echap(n)}</li>`).join("")}</ul>`
-        : ""
-    }
-    ${reco && reco.raison ? `<p class="raison-carte">${echap(reco.raison)}</p>` : ""}
-    <p class="liens">
-      ${url ? `<a class="btn-lien" href="${echap(url)}" target="_blank" rel="noopener">Annonce (${echap(loge.source || "lien")})</a>` : `<span class="muted">Annonce indisponible</span>`}
-      ${maps ? `<a class="btn-lien btn-lien--maps" href="${echap(maps)}" target="_blank" rel="noopener">Google Maps</a>` : `<span class="muted">Maps indisponible</span>`}
-    </p>
-    <p class="meta-source">Source : ${echap(loge.source || "non indiquée")}${
-      loge.disponibilite_texte || loge.disponibilite
-        ? ` · Dispo. ${echap(loge.disponibilite_texte || formaterDate(loge.disponibilite))}`
-        : ""
-    }</p>
-    ${majTxt}
   </article>`;
 }
 
@@ -630,16 +666,48 @@ function rendreFiltres() {
     .join("");
 }
 
+function idsDetailsOuverts(racine, attr) {
+  if (!racine) return [];
+  return [...racine.querySelectorAll("details[open]")]
+    .map((d) => d.closest(`[${attr}]`)?.getAttribute(attr))
+    .filter(Boolean);
+}
+
+function restaurerDetailsOuverts(racine, attr, ids) {
+  for (const id of ids) {
+    const carte = racine.querySelector(`[${attr}="${CSS.escape(id)}"]`);
+    const det = carte && carte.querySelector("details");
+    if (det) det.open = true;
+  }
+}
+
+function ouvrirLogementCible() {
+  const id = (location.hash || "").replace(/^#/, "");
+  if (!id) return;
+  const el = document.getElementById(id);
+  if (!el) return;
+  const det = el.querySelector("details");
+  if (det) det.open = true;
+}
+
 function rendreListe() {
   rendreFiltres();
   const { liste, reco } = logementsVisibles();
   const racine = $("liste");
+  const ouverts = idsDetailsOuverts(racine, "data-id");
+  const actif = document.activeElement && document.activeElement.id;
   $("compte-liste").textContent = `${liste.length} logement${liste.length > 1 ? "s" : ""} affiché${liste.length > 1 ? "s" : ""}`;
   if (!liste.length) {
     racine.innerHTML = `<p class="vide">Aucun logement pour ce filtre.</p>`;
     return;
   }
   racine.innerHTML = liste.map((l) => htmlCarte(l, reco.get(l.id))).join("");
+  restaurerDetailsOuverts(racine, "data-id", ouverts);
+  if (actif) {
+    const el = document.getElementById(actif);
+    if (el) el.focus();
+  }
+  ouvrirLogementCible();
 }
 
 function rendreTout() {
@@ -698,25 +766,27 @@ function lierEvenements() {
     if (jeton) localStorage.setItem(CLE_JETON, jeton);
     else localStorage.removeItem(CLE_JETON);
     fermerReglages();
+    etat.erreurAcces = null;
+    reinitialiserErreurAccesAchats();
     majBandeau();
     toast("Réglages enregistrés sur cet appareil.");
-    if (modeSyncPossible()) {
-      try {
-        await synchroniserDepuisGithub();
-        await synchroniserAchatsDepuisGithub();
-        rendreListe();
-        rendreAchats();
-        majBandeau();
+    try {
+      await chargerEtAfficher();
+      if (modeSyncPossible() && etat.sourceDonnees === "github") {
         toast("Statuts synchronisés.");
-      } catch (err) {
-        console.warn(err);
+      } else if (modeSyncPossible() && messageErreurJeton(etat.erreurAcces)) {
         toast("Réglages enregistrés, synchro impossible pour le moment.");
       }
+    } catch (err) {
+      console.warn(err);
+      toast("Réglages enregistrés, synchro impossible pour le moment.");
     }
   });
   $("btn-oublier").addEventListener("click", () => {
     localStorage.removeItem(CLE_JETON);
     $("champ-jeton").value = "";
+    etat.erreurAcces = null;
+    reinitialiserErreurAccesAchats();
     majBandeau();
     toast("Jeton oublié sur cet appareil.");
   });
@@ -731,6 +801,7 @@ function lierEvenements() {
     rendreListe();
   });
   $("liste").addEventListener("click", async (ev) => {
+    if (ev.target.closest(".carte__actions")) ev.stopPropagation();
     const btn = ev.target.closest("[data-action='favori']");
     if (!btn) return;
     const carte = btn.closest("[data-id]");
@@ -739,6 +810,9 @@ function lierEvenements() {
     const actuel = ficheStatut(id);
     await enregistrerFiche(id, { favori: !actuel.favori });
   });
+  $("liste").addEventListener("pointerdown", (ev) => {
+    if (ev.target.closest(".carte__actions")) ev.stopPropagation();
+  });
   $("liste").addEventListener("change", async (ev) => {
     const sel = ev.target.closest("[data-action='statut']");
     if (!sel) return;
@@ -746,6 +820,30 @@ function lierEvenements() {
     if (!carte) return;
     await enregistrerFiche(carte.getAttribute("data-id"), { statut: sel.value });
   });
+  window.addEventListener("hashchange", ouvrirLogementCible);
+}
+
+async function chargerEtAfficher() {
+  if (modeSyncPossible()) {
+    try {
+      await Promise.all([synchroniserDepuisGithub(), synchroniserAchatsDepuisGithub()]);
+    } catch (err) {
+      console.warn(err);
+      noterErreurAcces(err);
+      toast("Synchro des statuts impossible, mode local.");
+    }
+  }
+  const { data, source } = await chargerRecherches();
+  etat.donnees = data;
+  etat.sourceDonnees = source;
+  try {
+    await chargerAchats();
+  } catch (err) {
+    console.warn(err);
+    noterErreurAcces(err);
+  }
+  rendreTout();
+  rendreAchats();
 }
 
 async function demarrer() {
@@ -754,24 +852,7 @@ async function demarrer() {
   chargerStatutsAchatsLocaux();
   majBandeau();
   try {
-    if (modeSyncPossible()) {
-      try {
-        await Promise.all([synchroniserDepuisGithub(), synchroniserAchatsDepuisGithub()]);
-      } catch (err) {
-        console.warn(err);
-        toast("Synchro des statuts impossible, mode local.");
-      }
-    }
-    const { data, source } = await chargerRecherches();
-    etat.donnees = data;
-    etat.sourceDonnees = source;
-    try {
-      await chargerAchats();
-    } catch (err) {
-      console.warn(err);
-    }
-    rendreTout();
-    rendreAchats();
+    await chargerEtAfficher();
   } catch (err) {
     console.error(err);
     $("liste").innerHTML = `<p class="erreur">Impossible de charger les logements. Vérifie que le site est servi en local (python3 -m http.server).</p>`;
