@@ -8,6 +8,7 @@ import {
   rendreAchats,
   synchroniserAchatsDepuisGithub,
 } from "./achats.js";
+import { traiterFragmentJeton } from "./jeton-qr.js";
 
 const TZ = "America/Toronto";
 const CLE_JETON = "suivi-logements-jeton";
@@ -141,7 +142,7 @@ function ficheStatut(id) {
   };
 }
 
-function toast(msg) {
+function toast(msg, duree = 2800) {
   const el = $("toast");
   if (!el) return;
   el.textContent = msg;
@@ -149,7 +150,22 @@ function toast(msg) {
   clearTimeout(etat.toastMinuteur);
   etat.toastMinuteur = setTimeout(() => {
     el.hidden = true;
-  }, 2800);
+  }, duree);
+}
+
+/** Avis visible (reste affiché ~10 s, clic pour fermer) après l’arrivée par code QR. */
+function afficherAvisJeton(etatJeton) {
+  const el = $("avis-jeton");
+  if (!el || etatJeton === "aucun") return;
+  const ok = etatJeton === "enregistre";
+  el.textContent = ok
+    ? "Jeton enregistré sur cet appareil"
+    : "Jeton invalide : le code QR n’a pas été accepté. Rien n’a été enregistré.";
+  el.classList.toggle("bandeau--ok", ok);
+  el.classList.toggle("bandeau--local", !ok);
+  el.hidden = false;
+  el.addEventListener("click", () => { el.hidden = true; });
+  setTimeout(() => { el.hidden = true; }, 10000);
 }
 
 function majBandeau() {
@@ -766,4 +782,7 @@ async function demarrer() {
   }
 }
 
+// Jeton transmis par code QR (#jeton=…) : effacé de l’adresse aussitôt, avant la synchro.
+const resultatJetonQr = traiterFragmentJeton({ location, history, storage: localStorage, cle: CLE_JETON });
+afficherAvisJeton(resultatJetonQr.etat);
 demarrer();

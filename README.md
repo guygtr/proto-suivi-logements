@@ -39,6 +39,26 @@ Le jeton donne accès seulement au dépôt privé des données, et il doit avoir
 
 **Ne colle jamais le jeton dans un chat, un courriel ou un fil avec un bot.** Seulement dans Réglages du site, sur ton propre appareil.
 
+## Configurer le jeton avec un code QR
+
+Pour éviter de taper un jeton très long sur un cell, Guy peut montrer un **code QR** en personne. L’autre personne le scanne avec l’appareil photo de son cell, et le site s’ouvre déjà configuré.
+
+Comment ça marche :
+
+- Le QR contient l’adresse du site suivie de `#jeton=` et du jeton (ou `#token=`). Tout ce qui suit le `#` n’est **jamais envoyé** à GitHub ni à un serveur : il reste dans le navigateur.
+- Au chargement, le site lit ce fragment et l’**efface aussitôt** de l’adresse (`history.replaceState`), avant tout autre traitement. Le jeton n’est jamais écrit dans la console.
+- Si le format est bon (il commence par `github_pat_` ou `ghp_`), le jeton est enregistré dans le même `localStorage` que le panneau Réglages, et un message « Jeton enregistré sur cet appareil » s’affiche. La synchro démarre ensuite normalement.
+- Si le format est invalide, le fragment est quand même effacé, rien n’est enregistré et un message d’erreur s’affiche.
+- Le bouton **Oublier le jeton** de Réglages l’efface toujours de l’appareil.
+
+Règles à respecter :
+
+- Montre le QR **en personne seulement**. Ne l’envoie **jamais** en photo, en capture, par message, courriel ou chat.
+- Le fichier du QR reste hors de ce dépôt, dans un dossier protégé (permissions 600). Ne le mets jamais dans Git.
+- Si le QR ou le jeton fuit, **révoque le jeton sur GitHub** (Settings, Developer settings, Fine-grained tokens), puis crée-en un nouveau et génère un nouveau QR.
+
+Générer un QR (localement, rien en ligne) : avec `qrcode` pour Python, encoder `https://guygtr.github.io/proto-suivi-logements/#jeton=` suivi du jeton, et enregistrer le PNG hors du dépôt avec `umask 077`.
+
 ## Donner l’accès à sa conjointe et à sa fille
 
 Le plus simple, en principe : les inviter comme collaboratrices du dépôt **privé** (sur GitHub : le dépôt `proto-suivi-logements-donnees`, **Settings**, **Collaborators**, **Add people**). Chacune a besoin d’un compte GitHub, puis chacune créerait son propre jeton fine-grained limité à ce dépôt.
@@ -68,4 +88,6 @@ Les filtres (pièce et statut) affichent un total : `prix_moyen_cad × quantite`
 
 ```bash
 node tests/test-sync.mjs
+node tests/test-jeton-qr.mjs        # jeton par fragment (faux jeton bidon)
+python3 tests/test-qr-navigateur.py  # navigateur headless, bureau et cell
 ```

@@ -130,6 +130,8 @@ h1 { margin: 0; font-size: var(--t-xl); font-weight: 800; letter-spacing: -.02em
   color: var(--c-gold-ink); background: var(--c-warn);
   border: 1px solid var(--c-warn-border);
 }
+.avis-jeton { cursor: pointer; }
+.avis-jeton[hidden] { display: none; }
 .bandeau--ok {
   color: var(--c-ok); background: var(--c-ok-bg);
   border: 1px solid rgba(134, 239, 172, .3);
